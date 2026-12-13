@@ -5,6 +5,13 @@ Pushes to `main` in the [recipe repository](https://github.com/COOK482/COOK482_s
 or the [Hipaper theme repository](https://github.com/COOK482/COOK482-hexo-theme-hipaper)
 trigger a build and deployment.
 
+> [!WARNING]
+> **Do not push recipes, recipe images, or generated site files directly to this
+> repository.** Submit recipe and image changes in
+> [COOK482_source](https://github.com/COOK482/COOK482_source). This repository
+> manages the publishing workflow and GitHub Pages settings. GitHub Actions
+> builds the site and publishes the generated files as a Pages artifact.
+
 ## Run a build manually
 
 Open [Build and publish COOK482](https://github.com/COOK482/COOK482.github.io/actions/workflows/publish.yml)
