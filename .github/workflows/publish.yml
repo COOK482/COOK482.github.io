@@ -1,0 +1,74 @@
+name: Build and publish COOK482
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the built site to GitHub Pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cook482-pages-${{ inputs.publish && 'production' || 'preview' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: COOK482/COOK482_source
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: COOK482/COOK482-hexo-theme-hipaper
+          ref: main
+          path: hexo/themes/hipaper
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Stage recipes and assets
+        run: |
+          mkdir -p hexo/source
+          git archive HEAD -- 404.md CNAME _posts about images tags | tar -x -C hexo/source
+
+      - name: Generate and check the site
+        working-directory: hexo
+        run: |
+          if [[ -f package-lock.json ]]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+          npm run build
+          test -s public/index.html
+          test -s public/404.html
+          test -s public/content.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: hexo/public
+
+  deploy:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
